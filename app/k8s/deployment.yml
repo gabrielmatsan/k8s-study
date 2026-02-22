@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: app-ts
+  labels:
+    app: app-ts
+    version: latest
+    component: api
+  annotations:
+    deployment.kubernetes.io/revision: "1"
+    description: "Aplicação TypeScript com Bun"
+
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate # tipos: RollingUpdate, Recreate
+    rollingUpdate:
+      maxSurge: 20%
+      maxUnavailable: 10%
+  selector:
+    matchLabels:
+      api: app-ts
+  template:
+    metadata:
+      labels:
+        api: app-ts
+    spec:
+      volumes:
+        - name: app-ts-volume
+          persistentVolumeClaim:
+            claimName: first-pvc
+      containers:
+        - name: app-ts
+          image: gabriel22070059/app-ts:v13
+          imagePullPolicy: IfNotPresent
+          # env:
+          #   - name: NODE_ENV
+          #     valueFrom:
+          #       configMapKeyRef:
+          #         name: app-ts
+          #         key: node-env
+          #   - name: APP_NAME
+          #     valueFrom:
+          #       configMapKeyRef:
+          #         name: app-ts
+          #         key: app-name
+          #   - name: API_KEY
+          #     valueFrom:
+          #       secretKeyRef:
+          #         name: app-ts-secrets
+          #         key: api-key
+          envFrom:
+            - configMapRef:
+                name: app-ts
+            - secretRef:
+                name: app-ts-secrets
+          ports:
+            - containerPort: 3000
+          startupProbe:
+            # exec:
+            #   command:
+            #     - /bin/sh
+            #     - -c
+            #     - check.sh
+            httpGet:
+              path: /app-health/healthz
+              port: 3000
+            failureThreshold: 3 # 3 vezes que o probe falhou para considerar o pod como não prontos
+            successThreshold: 1 # 1 vez que o probe passou para considerar o pod como pronto
+            timeoutSeconds: 1 # tempo limite para o probe ser executado
+            periodSeconds: 10 # a cada 10 segundos o probe será executado
+            initialDelaySeconds: 20 # tempo de espera para o primeiro probe ser executado
+          readinessProbe:
+            httpGet:
+              path: /app-health/readyz
+              port: 3000
+            failureThreshold: 3 # 3 vezes que o probe falhou para considerar o pod como não prontos
+            successThreshold: 1 # 1 vez que o probe passou para considerar o pod como pronto
+            timeoutSeconds: 1 # tempo limite para o probe ser executado
+            periodSeconds: 15 # a cada 15 segundos o probe será executado
+          livenessProbe:
+            httpGet:
+              path: /app-health/healthz
+              port: 3000
+            failureThreshold: 5 # 5 vezes que o probe falhou para considerar o pod como não prontos
+            successThreshold: 1 # 1 vez que o probe passou para considerar o pod como pronto
+            timeoutSeconds: 1 # tempo limite para o probe ser executado
+            periodSeconds: 10 # a cada 10 segundos o probe será executado
+          resources:
+            requests:
+              memory: 100Mi
+              cpu: 64m
+            limits:
+              memory: 200Mi
+              cpu: 128m
+          volumeMounts:
+            - name: app-ts-volume
+              mountPath: /usr/src/app/uploads

@@ -1,0 +1,13 @@
+node_modules
+Dockerfile
+.dockerignore
+.git
+.gitignore
+*.md
+.env*
+.vscode
+coverage
+dist
+*.log
+cluster
+k8s

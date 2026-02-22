@@ -1,0 +1,7 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: first-storage-class
+provisioner: kubernetes.io/no-provisione
+reclaimPolicy: Retain # tipos: Delete, Retain, Recycle
+volumeBindingMode: WaitForFirstConsumer # tipos: WaitForFirstConsumer, Immediate
